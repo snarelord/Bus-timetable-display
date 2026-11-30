@@ -1,0 +1,30 @@
+{
+  "name": "bus-timetable-display",
+  "version": "1.0.0",
+  "description": "Proxy that turns BODS bus data into a tiny departures JSON for an ESP32 + TFT board",
+  "main": "src/server.js",
+  "type": "module",
+  "scripts": {
+    "start": "node src/server.js",
+    "dump": "node scripts/dump-box.js"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "dependencies": {
+    "express": "^5.3.0",
+    "fast-xml-parser": "^5.12.1",
+    "gtfs-realtime-bindings": "^3.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/snarelord/Bus-timetable-display.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/snarelord/Bus-timetable-display/issues"
+  },
+  "homepage": "https://github.com/snarelord/Bus-timetable-display#readme"
+}
