@@ -12,11 +12,20 @@ const REFRESH_CHECK_MS = 60 * 60_000;
 let index = await getIndex();
 let cache = { at: 0, body: [] };
 
-// The index is rebuilt once it is a day old. A failed refresh keeps the old index.
+// The index is rebuilt once it is a day old. A failed refresh keeps the old index and is retried
+// at the next check. A slow BODS download can outlast the check interval, so never run two at once
+let refreshing = false;
 setInterval(async () => {
-  if (isFresh(index)) return;
-  index = await getIndex();
-  cache.at = 0;
+  if (refreshing || isFresh(index)) return;
+  refreshing = true;
+  try {
+    index = await getIndex();
+    cache.at = 0;
+  } catch (err) {
+    console.error(`GTFS refresh failed: ${err.message}`);
+  } finally {
+    refreshing = false;
+  }
 }, REFRESH_CHECK_MS);
 
 const app = express();
