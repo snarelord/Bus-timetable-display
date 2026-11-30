@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import express from 'express';
 import { config } from './config.js';
 import { getIndex, isFresh } from './gtfs/feed.js';
@@ -29,6 +30,9 @@ setInterval(async () => {
 }, REFRESH_CHECK_MS);
 
 const app = express();
+
+// A browser view of the same data at http://<server>:3000/
+app.use(express.static(fileURLToPath(new URL('./public/', import.meta.url))));
 
 app.get('/health', (_req, res) => res.json({ ok: true, stop: index.stop.name, indexBuilt: index.builtAt }));
 

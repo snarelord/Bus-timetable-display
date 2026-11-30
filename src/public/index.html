@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bus departures</title>
+  <style>
+    :root { --amber: #ffb000; --dim: #8a6200; --rule: #2a2000; --error: #ff5a3c; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; display: grid; place-items: center;
+      background: #111; color: var(--amber);
+      font: 16px/1.2 ui-monospace, Menlo, Consolas, monospace;
+    }
+    .board {
+      width: min(92vw, 640px); background: #000; border: 2px solid #222; border-radius: 10px;
+      padding: 20px 24px; box-shadow: 0 10px 40px rgb(0 0 0 / 60%);
+    }
+    header {
+      display: flex; justify-content: space-between; align-items: baseline; gap: 1ch;
+      border-bottom: 1px solid var(--dim); padding-bottom: 10px; margin-bottom: 4px;
+    }
+    h1 { font-size: 1.1rem; margin: 0; font-weight: 600; }
+    #clock, .when { font-variant-numeric: tabular-nums; }
+    ol { list-style: none; margin: 0; padding: 0; }
+    li {
+      display: grid; grid-template-columns: 4ch 1fr auto; gap: 1ch; align-items: baseline;
+      padding: 9px 0; font-size: 1.4rem; border-bottom: 1px dashed var(--rule);
+    }
+    li:last-child { border-bottom: 0; }
+    .line { font-weight: 700; }
+    .dest { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .when { text-align: right; }
+    .live .when::before { content: "● "; font-size: 0.6em; vertical-align: middle; }
+    .empty { display: block; color: var(--dim); font-size: 1.1rem; }
+    footer { margin-top: 10px; font-size: 0.8rem; color: var(--dim); display: flex; justify-content: space-between; gap: 1ch; }
+    footer.error #updated { color: var(--error); }
+    a { color: inherit; }
+  </style>
+</head>
+<body>
+  <main class="board">
+    <header><h1 id="stop">Departures</h1><span id="clock"></span></header>
+    <ol id="rows"><li class="empty">Loading…</li></ol>
+    <footer id="status"><span id="updated"></span><a href="/departures">JSON</a></footer>
+  </main>
+  <script>
+    // Same data the ESP32 gets. Live entries ({mins, live: true}) show minutes; timetable ones show the clock time.
+    const REFRESH_MS = 30_000;
+    const $ = (id) => document.getElementById(id);
+    const londonTime = (date, opts) => date.toLocaleTimeString('en-GB', { timeZone: 'Europe/London', ...opts });
+
+    function row(d) {
+      const li = document.createElement('li');
+      if (d.live) li.className = 'live';
+      const when = d.live ? (d.mins <= 0 ? 'Due' : `${d.mins} min`) : d.time;
+      for (const [cls, text] of [['line', d.line], ['dest', d.dest], ['when', when]]) {
+        const span = document.createElement('span');
+        span.className = cls;
+        span.textContent = text;
+        li.append(span);
+      }
+      return li;
+    }
+
+    async function refresh() {
+      try {
+        const res = await fetch('/departures', { cache: 'no-store' });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const departures = await res.json();
+        const empty = Object.assign(document.createElement('li'), { className: 'empty', textContent: 'No more departures today' });
+        $('rows').replaceChildren(...(departures.length ? departures.map(row) : [empty]));
+        $('status').classList.remove('error');
+        $('updated').textContent = `Updated ${londonTime(new Date())}`;
+      } catch (err) {
+        $('status').classList.add('error');
+        $('updated').textContent = `Can't reach the proxy (${err.message}), showing the last data`;
+      }
+    }
+
+    const tick = () => ($('clock').textContent = londonTime(new Date(), { hour: '2-digit', minute: '2-digit' }));
+    fetch('/health').then((r) => r.json()).then((h) => {
+      $('stop').textContent = h.stop;
+      document.title = `${h.stop} departures`;
+    }).catch(() => {});
+    tick();
+    setInterval(tick, 1000);
+    refresh();
+    setInterval(refresh, REFRESH_MS);
+  </script>
+</body>
+</html>
