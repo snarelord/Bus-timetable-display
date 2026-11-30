@@ -1,0 +1,33 @@
+# Install:  sudo cp deploy/bus-proxy.service /etc/systemd/system/
+#           sudo systemctl daemon-reload && sudo systemctl enable --now bus-proxy
+# Logs:     journalctl -u bus-proxy -f
+# Assumes the repo is at /home/kitjones/bus-timetable-display and node is /usr/bin/node
+# (check with `which node`), and that data/ exists (`npm run gtfs` creates it).
+
+[Unit]
+Description=Bus departures proxy (BODS -> ESP32 board)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+User=kitjones
+WorkingDirectory=/home/kitjones/bus-timetable-display
+ExecStart=/usr/bin/node src/server.js
+Environment=NODE_ENV=production
+Restart=on-failure
+RestartSec=30
+
+# Lower priority than my Minecraft server during the daily GTFS rebuild (~330 MB peak).
+Nice=10
+MemoryMax=800M
+
+# Read-only system and home directory, except the proxy's own data folder.
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/home/kitjones/bus-timetable-display/data
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

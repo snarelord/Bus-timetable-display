@@ -1,6 +1,6 @@
 # Bus-timetable-display
 
-## Proxy (Node 24+)
+## Proxy (Node 22+)
 
 ```sh
 npm install
@@ -14,3 +14,12 @@ npm run dump -- --from data/dumps/<time>   # re-print a saved snapshot offline
 
 Everything downloaded lives in `data/` (gitignored): the GTFS zip and index in `data/gtfs/`, live snapshots in `data/dumps/`.
 The server builds the index on first start if it's missing and rebuilds it once it's a day old.
+
+## Server (systemd)
+
+Runs on the home server as the `bus-proxy` service; see [deploy/bus-proxy.service](deploy/bus-proxy.service).
+
+```sh
+cd ~/bus-timetable-display && git pull && npm ci --omit=dev && sudo systemctl restart bus-proxy   # update
+journalctl -u bus-proxy -f                                                                       # logs
+```
