@@ -3,11 +3,13 @@ const TZ = 'Europe/London';
 const ymdFormat = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' });
 const hhmmFormat = new Intl.DateTimeFormat('en-GB', { timeZone: TZ, hour: '2-digit', minute: '2-digit' });
 const offsetFormat = new Intl.DateTimeFormat('en-GB', { timeZone: TZ, timeZoneName: 'longOffset' });
+const weekdayFormat = new Intl.DateTimeFormat('en-GB', { timeZone: TZ, weekday: 'short' });
 
 const parts = (ymd) => [Number(ymd.slice(0, 4)), Number(ymd.slice(4, 6)) - 1, Number(ymd.slice(6, 8))];
 
 export const londonYmd = (date = new Date()) => ymdFormat.format(date).replaceAll('-', '');
 export const londonHHMM = (ms) => hhmmFormat.format(new Date(ms));
+export const londonWeekday = (ms) => weekdayFormat.format(new Date(ms)); // "Wed"
 
 export function addDays(ymd, days) {
   const [y, m, d] = parts(ymd);

@@ -1,7 +1,7 @@
 import { firstField, openZip, readCsv } from './zip-csv.js';
 import { gtfsTimeToSeconds } from '../lib/london-time.js';
 
-export const INDEX_VERSION = 1;
+export const INDEX_VERSION = 2;
 
 /**
  * Reduce a regional GTFS zip to what one stop needs:
@@ -51,6 +51,11 @@ async function build(zip, stopId, log) {
   for await (const r of readCsv(zip, 'trips.txt')) if (callsByTrip.has(r.trip_id)) tripRows.set(r.trip_id, r);
   const routeIds = new Set([...tripRows.values()].map((t) => t.route_id));
   const serviceIds = new Set([...tripRows.values()].map((t) => t.service_id));
+
+  // Every trip on those routes, both directions -> its service. A live bus on any of them tells
+  // us that service is running, even on a day the timetable wrongly says it isn't.
+  const serviceOfTrip = {};
+  for await (const r of readCsv(zip, 'trips.txt')) if (routeIds.has(r.route_id)) serviceOfTrip[r.trip_id] = r.service_id;
   const stopIds = new Set([stopId, ...[...stopsByTrip.values()].flatMap((list) => list.map((s) => s[1]))]);
 
   const routes = new Map();
@@ -118,6 +123,7 @@ async function build(zip, stopId, log) {
     stops,
     calendar,
     calendarDates,
+    serviceOfTrip,
   };
 }
 

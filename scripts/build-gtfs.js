@@ -6,6 +6,7 @@
 
 import { parseArgs } from 'node:util';
 import { config } from '../src/config.js';
+import { toBoard } from '../src/board.js';
 import { getIndex } from '../src/gtfs/feed.js';
 import { isServiceActive, nextDepartures } from '../src/gtfs/timetable.js';
 import { londonHHMM, londonYmd } from '../src/lib/london-time.js';
@@ -44,10 +45,8 @@ try {
     const mins = Math.round((d.at - Date.now()) / 60_000);
     console.log(`${mark(d.line)} ${londonHHMM(d.at)}  ${d.line.padEnd(4)} ${d.dest.padEnd(28)} ${String(mins).padStart(4)} min  ${d.operator}`);
   }
-  console.log(`\n/departures will return (BOARD_LINES=${config.lines.join(',')}):`);
-  console.log(
-    JSON.stringify(nextDepartures(index, { lines: config.lines }).map((d) => ({ line: d.line, dest: d.dest, time: londonHHMM(d.at), live: false }))),
-  );
+  console.log(`\n/departures would return from the timetable alone (BOARD_LINES=${config.lines.join(',')}):`);
+  console.log(JSON.stringify(toBoard(nextDepartures(index, { lines: config.lines }))));
   console.log();
 } catch (err) {
   console.error(`\n${err.stack}\n`);

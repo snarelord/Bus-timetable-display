@@ -32,6 +32,7 @@
     .dest { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .when { text-align: right; }
     .live .when::before { content: "● "; font-size: 0.6em; vertical-align: middle; }
+    .later { color: var(--dim); }
     .empty { display: block; color: var(--dim); font-size: 1.1rem; }
     footer { margin-top: 10px; font-size: 0.8rem; color: var(--dim); display: flex; justify-content: space-between; gap: 1ch; }
     footer.error #updated { color: var(--error); }
@@ -45,7 +46,8 @@
     <footer id="status"><span id="updated"></span><a href="/departures">JSON</a></footer>
   </main>
   <script>
-    // Same data the ESP32 gets. Live entries ({mins, live: true}) show minutes; timetable ones show the clock time.
+    // Same data the ESP32 gets. Live entries ({mins, live: true}) show minutes; timetable ones show the
+    // clock time, with the day ("Wed 03:53") when it isn't today.
     const REFRESH_MS = 30_000;
     const $ = (id) => document.getElementById(id);
     const londonTime = (date, opts) => date.toLocaleTimeString('en-GB', { timeZone: 'Europe/London', ...opts });
@@ -53,7 +55,8 @@
     function row(d) {
       const li = document.createElement('li');
       if (d.live) li.className = 'live';
-      const when = d.live ? (d.mins <= 0 ? 'Due' : `${d.mins} min`) : d.time;
+      if (d.day) li.className = 'later';
+      const when = d.live ? (d.mins <= 0 ? 'Due' : `${d.mins} min`) : d.day ? `${d.day} ${d.time}` : d.time;
       for (const [cls, text] of [['line', d.line], ['dest', d.dest], ['when', when]]) {
         const span = document.createElement('span');
         span.className = cls;

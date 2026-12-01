@@ -1,3 +1,5 @@
 .env
 /node_modules
 /data/
+/firmware/bus_board/secrets.h
+.vscode
