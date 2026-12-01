@@ -31,7 +31,7 @@ hole_inset_y = 2.5;    // mounting hole centre -> nearest top/bottom PCB edge
 display_t = 2.6;       // PCB front face -> glass front face
 active_w = 35.0;       // lit area = the white border on the boot test screen
 active_h = 28.0;
-active_x = 10.0;       // PCB left edge -> left side of the lit area (first print: 11.5 left a 2 mm gap on the right)
+active_x = 9.5;        // PCB left edge -> left side of the lit area (measured: the first print at 11.5 needed shifting 2 mm left)
 active_y = 3.0;        // PCB bottom edge -> bottom of the lit area
 header_side = "right"; // which end the screen's 8 header pins are at: "left" or "right" (measured: right)
 back_parts_t = 3.0;    // tallest part on the back of the screen PCB (SD card slot)
@@ -174,6 +174,13 @@ module body() {
 snap_arm = [0.8, 5];   // far-end hook arm: thickness (it flexes this way), width
 snap_lip = 0.4;        // how far the far-end hook reaches over the board
 snap_relief = 1.5;     // the arm is rooted this deep in a pocket in the cover, to make it springier
+// Clearances and sizes below were loosened after the first print: 0.15 mm everywhere was too
+// tight (the hooks' undersides sag when printed) and a 1.2 mm corner post snapped.
+cradle_gap_z = 0.4;    // board's pin side -> underside of the corner hooks
+cradle_gap_y = 0.3;    // beside the board's long edges
+snap_gap_z = 0.25;     // board's pin side -> the far-end snap's catch
+hook_side_t = 1.4;     // corner hook posts beside the board (the most that fits without changing the body)
+hook_lip = [1.2, 1.5, 1.2];  // corner hook lip: along the board (stays before the first pin), across it, thickness
 
 module xiao_cradle() {
   xiao_front_z = xz0;  // pin side
@@ -182,10 +189,12 @@ module xiao_cradle() {
   // Nothing touches the component side here, so the BOOT/RESET buttons by the socket stay clear.
   for (s = [-1, 1]) {
     edge = usb_y + s * xiao_w / 2;
+    lip_z = xiao_front_z - cradle_gap_z - hook_lip[2];
     difference() {
-      translate([x_end - 1.2, s > 0 ? edge - 2.0 : edge - fit - 1.2, xiao_front_z - fit - 1.0])
-        cube([x_wall_in - 0.25 - (x_end - 1.2), 3.2 + fit, seam_z - xiao_front_z + fit + 1.0 + 0.01]);
-      translate([x_end - 5, usb_y - xiao_w / 2 - fit, xiao_front_z - fit]) cube([5 + fit, xiao_w + 2 * fit, out_d]);
+      translate([x_end - hook_lip[0], s > 0 ? edge - hook_lip[1] : edge - cradle_gap_y - hook_side_t, lip_z])
+        cube([x_wall_in - 0.25 - (x_end - hook_lip[0]), hook_lip[1] + cradle_gap_y + hook_side_t, seam_z - lip_z + 0.01]);
+      translate([x_end - 5, usb_y - xiao_w / 2 - cradle_gap_y, xiao_front_z - cradle_gap_z])
+        cube([5 + fit, xiao_w + 2 * cradle_gap_y, out_d]);
     }
   }
   // Far end: two pads under the board's edge strip...
@@ -193,7 +202,7 @@ module xiao_cradle() {
     cube([1.4, 3, seam_z - xiao_back_z - fit + 0.01]);
   // ...and between them the snap hook: flat catch on the cover side, ramp on the side the board comes from.
   xa = x_far - fit;
-  zc = xiao_front_z - fit;
+  zc = xiao_front_z - snap_gap_z;
   ramp = 1.0;
   translate([0, usb_y - snap_arm[1] / 2, 0]) {
     translate([xa - snap_arm[0], 0, zc - ramp]) cube([snap_arm[0], snap_arm[1], seam_z + snap_relief - (zc - ramp)]);
@@ -256,8 +265,15 @@ module back_cover() {
         }
         at_xiao_end() translate([x_wall_in - lip_w - 1, usb_y - xiao_w / 2 - 2.0, 0]) cube([lip_w + 2, xiao_w + 4.0, out_d]);
       }
-      at_xiao_end() if (soldered) xiao_tray(); else xiao_cradle();
-      lid_blocks();
+      // Everything that reaches inside the body is trimmed to the inside shape (rounded corners
+      // included) with the same 0.25 mm clearance as the lip, so nothing can rub on the walls.
+      intersection() {
+        union() {
+          at_xiao_end() if (soldered) xiao_tray(); else xiao_cradle();
+          lid_blocks();
+        }
+        translate([wall + lip_fit, wall + lip_fit, 0]) linear_extrude(out_d + 1) rrect(in_w - 2 * lip_fit, in_h - 2 * lip_fit, 0.75);
+      }
     }
     at_xiao_end() usb_opening();
   }
